@@ -2,13 +2,879 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Wallapers</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1020">
+  <meta name="description" content="Один HTML-файл с каталогом обоев для Android: поиск, фильтры и скачивание PNG.">
+  <title>Обои для Android</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%237c3aed'/%3E%3Cpath d='M0 48 22 24 38 44 50 32 64 48V64H0Z' fill='%23020617'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1020;
+      --surface: #121a2e;
+      --surface-2: #182238;
+      --text: #f8fafc;
+      --muted: #a7b2c7;
+      --line: rgba(148, 163, 184, 0.18);
+      --primary: #8b5cf6;
+      --primary-strong: #7c3aed;
+      --radius: 22px;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background:
+        radial-gradient(circle at 85% -10%, rgba(124, 58, 237, 0.28), transparent 38rem),
+        radial-gradient(circle at -20% 30%, rgba(34, 211, 238, 0.1), transparent 32rem),
+        var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body.dialog-open { overflow: hidden; }
+    button, input { font: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    button { color: inherit; }
+
+    button:focus-visible, a:focus-visible, input:focus-visible {
+      outline: 3px solid rgba(34, 211, 238, 0.75);
+      outline-offset: 3px;
+    }
+
+    img { display: block; max-width: 100%; }
+
+    svg.icon {
+      width: 22px;
+      height: 22px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex: 0 0 auto;
+    }
+
+    .app-shell {
+      width: min(1120px, 100%);
+      margin: 0 auto;
+      padding: max(18px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 48px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border-radius: 13px;
+      background: linear-gradient(145deg, #7c3aed, #312e81);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+
+    .brand-mark svg { width: 25px; height: 25px; }
+    .brand span { display: grid; line-height: 1.1; }
+    .brand strong { font-size: 18px; letter-spacing: -0.02em; }
+    .brand small { margin-top: 4px; color: var(--muted); font-size: 12px; }
+
+    .hero { max-width: 720px; padding: 54px 0 34px; }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      color: #67e8f9;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .hero h1 {
+      max-width: 680px;
+      margin: 0;
+      font-size: clamp(34px, 7vw, 64px);
+      line-height: 1.02;
+      letter-spacing: -0.055em;
+    }
+
+    .hero > p:last-child {
+      max-width: 620px;
+      margin: 20px 0 0;
+      color: var(--muted);
+      font-size: clamp(16px, 2.5vw, 19px);
+      line-height: 1.6;
+    }
+
+    .search-box { position: relative; display: flex; align-items: center; }
+
+    .search-box > svg {
+      position: absolute;
+      left: 18px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .search-box input {
+      width: 100%;
+      min-height: 58px;
+      padding: 0 58px 0 52px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: rgba(18, 26, 46, 0.92);
+      color: var(--text);
+      font-size: 16px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16);
+    }
+
+    .search-box input::placeholder { color: #8490a6; }
+    .search-box input::-webkit-search-cancel-button { display: none; }
+
+    .clear-search {
+      position: absolute;
+      right: 10px;
+      display: grid;
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      place-items: center;
+      border: 0;
+      border-radius: 50%;
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 26px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .chips {
+      display: flex;
+      gap: 9px;
+      margin: 18px -18px 0;
+      padding: 2px 18px 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .chips::-webkit-scrollbar { display: none; }
+
+    .chip {
+      flex: 0 0 auto;
+      min-height: 42px;
+      padding: 0 17px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .chip[aria-pressed="true"] { border-color: transparent; background: var(--text); color: #111827; }
+
+    .results-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin: 20px 0 16px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .results-line p { margin: 0; color: var(--text); font-weight: 700; }
+
+    .wallpaper-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .wallpaper-card { min-width: 0; }
+
+    .card-button {
+      position: relative;
+      display: block;
+      width: 100%;
+      padding: 0;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+      text-align: left;
+      cursor: pointer;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.18);
+      transition: transform 160ms ease, border-color 160ms ease;
+    }
+
+    .card-button:hover { transform: translateY(-3px); border-color: rgba(139, 92, 246, 0.65); }
+    .card-button:active { transform: translateY(0) scale(0.99); }
+
+    .card-image {
+      position: relative;
+      display: block;
+      aspect-ratio: 9 / 13;
+      overflow: hidden;
+      background: var(--surface-2);
+    }
+
+    .card-image::after {
+      position: absolute;
+      inset: 45% 0 0;
+      background: linear-gradient(transparent, rgba(2, 6, 23, 0.72));
+      content: "";
+    }
+
+    .card-image img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 300ms ease;
+    }
+
+    .card-button:hover .card-image img { transform: scale(1.035); }
+
+    .card-info {
+      position: absolute;
+      z-index: 1;
+      right: 14px;
+      bottom: 13px;
+      left: 14px;
+      display: grid;
+      gap: 4px;
+    }
+
+    .card-info strong {
+      overflow: hidden;
+      font-size: clamp(14px, 2.5vw, 18px);
+      letter-spacing: -0.02em;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .card-info small { color: #dbe4f3; font-size: 12px; }
+
+    .empty-state {
+      padding: 56px 20px;
+      border: 1px dashed var(--line);
+      border-radius: var(--radius);
+      text-align: center;
+    }
+
+    .empty-state h2 { margin: 0; font-size: 24px; }
+    .empty-state p { margin: 10px 0 22px; color: var(--muted); }
+
+    footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: 42px;
+      padding-top: 22px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      min-height: 50px;
+      padding: 0 18px;
+      border: 1px solid transparent;
+      border-radius: 15px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .button:disabled { cursor: wait; opacity: 0.6; }
+
+    .button-primary {
+      background: linear-gradient(135deg, var(--primary), var(--primary-strong));
+      color: #fff;
+      box-shadow: 0 10px 26px rgba(124, 58, 237, 0.28);
+    }
+
+    .button-secondary { border-color: var(--line); background: var(--surface-2); color: var(--text); }
+
+    .sheet {
+      width: min(560px, calc(100% - 24px));
+      max-height: calc(100vh - 24px);
+      max-height: min(920px, calc(100dvh - 24px));
+      margin: auto;
+      padding: 0;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.55);
+    }
+
+    .sheet::backdrop { background: rgba(2, 6, 23, 0.78); backdrop-filter: blur(8px); }
+
+    .sheet-handle {
+      width: 42px;
+      height: 5px;
+      margin: 10px auto 0;
+      border-radius: 999px;
+      background: #475569;
+    }
+
+    .dialog-close {
+      position: absolute;
+      z-index: 2;
+      top: 18px;
+      right: 18px;
+      display: grid;
+      width: 42px;
+      height: 42px;
+      padding: 0;
+      place-items: center;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 50%;
+      background: rgba(2, 6, 23, 0.62);
+      color: #fff;
+      font-size: 28px;
+      line-height: 1;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+    }
+
+    .preview-wrap {
+      margin: 14px;
+      overflow: hidden;
+      border-radius: 20px;
+      background: #020617;
+    }
+
+    .preview-wrap img {
+      width: 100%;
+      max-height: 54vh;
+      max-height: 54dvh;
+      object-fit: cover;
+      object-position: center;
+    }
+
+    .dialog-content { padding: 8px 24px 26px; }
+
+    .dialog-content h2 {
+      margin: 0;
+      font-size: clamp(26px, 6vw, 36px);
+      line-height: 1.1;
+      letter-spacing: -0.04em;
+    }
+
+    .dialog-content > p:not(.eyebrow, .hint) {
+      margin: 12px 0 0;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .dialog-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    .hint { margin: 16px 0 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+    .install-content { padding-top: 30px; }
+
+    .steps {
+      display: grid;
+      gap: 18px;
+      margin: 26px 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .steps li { display: flex; gap: 14px; }
+
+    .steps li > span {
+      display: grid;
+      flex: 0 0 34px;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border-radius: 50%;
+      background: rgba(139, 92, 246, 0.18);
+      color: #c4b5fd;
+      font-weight: 800;
+    }
+
+    .steps strong { display: block; padding-top: 5px; font-size: 15px; }
+    .steps p { margin: 5px 0 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+    .install-content > .button { width: 100%; }
+
+    .toast {
+      position: fixed;
+      z-index: 20;
+      right: 18px;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      left: 18px;
+      width: min(520px, calc(100% - 36px));
+      margin: auto;
+      padding: 15px 18px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #f8fafc;
+      color: #0f172a;
+      font-size: 14px;
+      font-weight: 700;
+      text-align: center;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (min-width: 700px) {
+      .wallpaper-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+      .hero { padding-top: 72px; }
+    }
+
+    @media (min-width: 1000px) {
+      .wallpaper-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 420px) {
+      .app-shell { padding-right: 14px; padding-left: 14px; }
+      .chips { margin-right: -14px; margin-left: -14px; padding-right: 14px; padding-left: 14px; }
+      .wallpaper-grid { gap: 10px; }
+      .card-info { right: 11px; bottom: 11px; left: 11px; }
+      .dialog-actions { grid-template-columns: 1fr; }
+      footer { display: grid; gap: 6px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
+    }
+  </style>
 </head>
 <body>
-  <main>
-    <h1>Wallapers</h1>
-    <p>Проект находится в разработке.</p>
-  </main>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Обои для Android — главная">
+        <span class="brand-mark">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="17" cy="6" r="2"/><path d="m3 18 6-8 5 6 3-4 4 6"/></svg>
+        </span>
+        <span><strong>Обои</strong><small>для Android</small></span>
+      </a>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="hero-title">
+        <p class="eyebrow">Один файл • работает офлайн</p>
+        <h1 id="hero-title">Найди фон для своего телефона</h1>
+        <p>Ищи обои, сохраняй PNG 1080 × 1920 и выбирай их в системных обоях Android.</p>
+      </section>
+
+      <section class="catalog" aria-label="Каталог обоев">
+        <div class="search-box">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+          <label class="visually-hidden" for="search">Поиск обоев</label>
+          <input id="search" type="search" inputmode="search" autocomplete="off" placeholder="Поиск: природа, город, космос">
+          <button class="clear-search" id="clear-search" type="button" aria-label="Очистить поиск" hidden>×</button>
+        </div>
+
+        <div class="chips" id="categories" role="group" aria-label="Категории"></div>
+
+        <div class="results-line">
+          <p id="results-count" aria-live="polite"></p>
+          <span>PNG • 1080×1920</span>
+        </div>
+
+        <div class="wallpaper-grid" id="wallpaper-grid"></div>
+
+        <div class="empty-state" id="empty-state" hidden>
+          <h2>Ничего не найдено</h2>
+          <p>Попробуйте другой запрос или категорию.</p>
+          <button class="button button-secondary" id="reset-filters" type="button">Сбросить фильтры</button>
+        </div>
+      </section>
+    </main>
+
+    <footer><span>8 обоев в каталоге</span><span>Без интернета и аккаунта</span></footer>
+  </div>
+
+  <dialog class="sheet" id="wallpaper-dialog" aria-labelledby="dialog-title">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <button class="dialog-close" type="button" data-close="wallpaper-dialog" aria-label="Закрыть">×</button>
+    <div class="preview-wrap"><img id="dialog-image" alt="" width="1080" height="1920"></div>
+    <div class="dialog-content">
+      <p class="eyebrow" id="dialog-category"></p>
+      <h2 id="dialog-title"></h2>
+      <p id="dialog-description"></p>
+      <div class="dialog-actions">
+        <button class="button button-secondary" id="download-button" type="button">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 20h14"/></svg>
+          <span class="button-label">Скачать PNG</span>
+        </button>
+        <button class="button button-primary" id="set-button" type="button">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+          <span class="button-label">Установить</span>
+        </button>
+      </div>
+      <p class="hint">Android не позволяет веб-странице менять обои автоматически. Мы сохраним файл, а вы выберете его в системных обоях.</p>
+    </div>
+  </dialog>
+
+  <dialog class="sheet" id="install-dialog" aria-labelledby="install-title">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <button class="dialog-close" type="button" data-close="install-dialog" aria-label="Закрыть">×</button>
+    <div class="dialog-content install-content">
+      <p class="eyebrow">Ещё один шаг</p>
+      <h2 id="install-title">Выберите обои на телефоне</h2>
+      <p>PNG уже отправлен в загрузки. Теперь примените его через системный экран обоев.</p>
+      <ol class="steps">
+        <li><span>1</span><div><strong>Откройте «Файлы» или «Галерею»</strong><p>Найдите скачанный PNG в папке «Загрузки».</p></div></li>
+        <li><span>2</span><div><strong>Откройте настройки обоев</strong><p>Обычно это «Обои» → «Выбрать фото» или пункт «Использовать как обои» в галерее.</p></div></li>
+        <li><span>3</span><div><strong>Выберите скачанный файл</strong><p>Настройте расположение и примените обои.</p></div></li>
+      </ol>
+      <button class="button button-primary" type="button" data-close="install-dialog">Понятно</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script>
+    const wallpapers = [
+      {
+        id: 'aurora',
+        title: 'Северное сияние',
+        category: 'Природа',
+        tags: ['природа', 'ночь', 'северное сияние', 'aurora', 'небо', 'зима', 'горы'],
+        description: 'Зелёные волны полярного сияния над заснеженными горами.',
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050816"/><stop offset="0.55" stop-color="#101b3f"/><stop offset="1" stop-color="#243b63"/></linearGradient><linearGradient id="aurora" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34d399" stop-opacity="0"/><stop offset="0.45" stop-color="#34d399" stop-opacity="0.85"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></linearGradient><linearGradient id="aurora2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a78bfa" stop-opacity="0"/><stop offset="0.5" stop-color="#a78bfa" stop-opacity="0.65"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></linearGradient><filter id="soft"><feGaussianBlur stdDeviation="18"/></filter></defs><rect width="1080" height="1920" fill="url(#sky)"/><g fill="#e0f2fe"><circle cx="110" cy="180" r="4"/><circle cx="240" cy="330" r="3"/><circle cx="390" cy="150" r="5"/><circle cx="570" cy="260" r="3"/><circle cx="760" cy="130" r="4"/><circle cx="940" cy="310" r="5"/><circle cx="890" cy="540" r="3"/><circle cx="160" cy="600" r="4"/><circle cx="490" cy="480" r="3"/><circle cx="700" cy="420" r="4"/><circle cx="1020" cy="110" r="3"/><circle cx="320" cy="700" r="3"/></g><circle cx="860" cy="300" r="86" fill="#e0f2fe" opacity="0.92"/><circle cx="825" cy="270" r="86" fill="#101b3f" opacity="0.35"/><g filter="url(#soft)"><path d="M-100 620 C180 250 360 850 660 420 S1100 300 1200 520 L1200 760 C900 520 760 900 480 700 S100 650 -100 900Z" fill="url(#aurora)"/><path d="M-100 840 C220 480 420 980 720 560 S1080 520 1200 700 L1200 850 C900 700 760 1060 460 880 S120 900 -100 1080Z" fill="url(#aurora2)"/></g><path d="M0 1370 L260 1040 L430 1290 L650 930 L1080 1420 L1080 1920 L0 1920Z" fill="#172554"/><path d="M260 1040 L340 1140 L290 1120 L250 1170 L210 1130Z" fill="#c7d2fe" opacity="0.8"/><path d="M650 930 L760 1080 L680 1030 L630 1100 L580 1040Z" fill="#c7d2fe" opacity="0.85"/><path d="M0 1540 L300 1270 L520 1510 L790 1210 L1080 1500 L1080 1920 L0 1920Z" fill="#0b1229"/><path d="M0 1710 Q280 1580 540 1710 T1080 1660 L1080 1920 L0 1920Z" fill="#070d1d"/></svg>`
+      },
+      {
+        id: 'dunes',
+        title: 'Пустынные дюны',
+        category: 'Природа',
+        tags: ['природа', 'пустыня', 'закат', 'дюны', 'песок', 'лето'],
+        description: 'Тёплые песчаные волны и большой закат над пустыней.',
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#312e81"/><stop offset="0.45" stop-color="#c2415d"/><stop offset="0.75" stop-color="#fb923c"/><stop offset="1" stop-color="#fde68a"/></linearGradient><linearGradient id="dune1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#c2410c"/></linearGradient><linearGradient id="dune2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fb923c"/><stop offset="1" stop-color="#7c2d12"/></linearGradient><radialGradient id="sun"><stop offset="0" stop-color="#fff7ed"/><stop offset="0.7" stop-color="#fed7aa"/><stop offset="1" stop-color="#fdba74" stop-opacity="0"/></radialGradient></defs><rect width="1080" height="1920" fill="url(#sky)"/><circle cx="540" cy="670" r="250" fill="url(#sun)"/><circle cx="540" cy="670" r="125" fill="#fff7ed"/><g fill="none" stroke="#7c2d12" stroke-width="10" stroke-linecap="round" opacity="0.55"><path d="M180 420 q30 -25 60 0 q30 -25 60 0"/><path d="M760 340 q24 -20 48 0 q24 -20 48 0"/><path d="M850 500 q18 -15 36 0 q18 -15 36 0"/></g><path d="M0 1130 Q280 900 590 1120 T1080 1040 L1080 1920 L0 1920Z" fill="url(#dune1)"/><path d="M0 1390 Q360 1110 720 1370 T1080 1280 L1080 1920 L0 1920Z" fill="#ea7a2f" opacity="0.85"/><path d="M0 1590 Q400 1270 790 1570 T1080 1490 L1080 1920 L0 1920Z" fill="url(#dune2)"/><path d="M0 1770 Q330 1580 700 1770 T1080 1690 L1080 1920 L0 1920Z" fill="#431407"/><path d="M590 1120 Q760 1090 920 1130" fill="none" stroke="#fde68a" stroke-width="12" opacity="0.45"/></svg>`
+      },
+      {
+        id: 'neon-city',
+        title: 'Неоновый город',
+        category: 'Города',
+        tags: ['город', 'ночь', 'неон', 'футуризм', 'ночной город', 'киберпанк'],
+        description: 'Ночная панорама с освещёнными окнами и яркими неоновыми знаками.',
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#020617"/><stop offset="0.6" stop-color="#172554"/><stop offset="1" stop-color="#4c1d95"/></linearGradient><pattern id="windows" width="72" height="92" patternUnits="userSpaceOnUse"><rect x="12" y="16" width="24" height="34" rx="4" fill="#fde68a" opacity="0.85"/><rect x="48" y="16" width="12" height="34" rx="3" fill="#67e8f9" opacity="0.45"/></pattern><linearGradient id="street" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e1b4b"/><stop offset="1" stop-color="#020617"/></linearGradient></defs><rect width="1080" height="1920" fill="url(#sky)"/><circle cx="180" cy="260" r="95" fill="#e0f2fe" opacity="0.9"/><g fill="#e0f2fe"><circle cx="420" cy="180" r="4"/><circle cx="650" cy="300" r="3"/><circle cx="900" cy="170" r="5"/><circle cx="780" cy="460" r="3"/></g><g><rect x="0" y="700" width="210" height="850" fill="#111827"/><rect x="20" y="730" width="170" height="760" fill="url(#windows)" opacity="0.65"/><rect x="230" y="520" width="250" height="1030" fill="#1e293b"/><rect x="255" y="560" width="200" height="920" fill="url(#windows)"/><rect x="510" y="820" width="180" height="730" fill="#0f172a"/><rect x="530" y="850" width="140" height="650" fill="url(#windows)" opacity="0.55"/><rect x="710" y="430" width="250" height="1120" fill="#1e1b4b"/><rect x="740" y="470" width="190" height="1000" fill="url(#windows)" opacity="0.8"/><rect x="980" y="750" width="100" height="800" fill="#111827"/></g><g fill="none" stroke-linecap="round"><path d="M285 610 H425" stroke="#f472b6" stroke-width="18"/><path d="M285 660 H390" stroke="#22d3ee" stroke-width="10"/><path d="M770 550 H900" stroke="#a78bfa" stroke-width="20"/><path d="M770 610 H860" stroke="#f472b6" stroke-width="10"/></g><rect y="1500" width="1080" height="420" fill="url(#street)"/><path d="M540 1500 L300 1920 H780Z" fill="#312e81" opacity="0.35"/><g stroke-linecap="round" opacity="0.55"><path d="M340 1540 V1830" stroke="#f472b6" stroke-width="22"/><path d="M820 1540 V1830" stroke="#22d3ee" stroke-width="22"/><path d="M540 1600 V1880" stroke="#fde68a" stroke-width="14"/></g><path d="M0 1870 H1080" stroke="#f8fafc" stroke-width="12" stroke-dasharray="70 50" opacity="0.65"/></svg>`
+      },
+      {
+        id: 'tokyo-rain',
+        title: 'Токио в дожде',
+        category: 'Города',
+        tags: ['город', 'токио', 'дождь', 'япония', 'ночь', 'неон'],
+        description: 'Неоновые огни азиатского города сквозь тёплый ночной дождь.',
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f172a"/><stop offset="0.55" stop-color="#312e81"/><stop offset="1" stop-color="#0e7490"/></linearGradient><linearGradient id="road" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#164e63"/><stop offset="1" stop-color="#020617"/></linearGradient></defs><rect width="1080" height="1920" fill="url(#sky)"/><g fill="#1e293b"><rect x="0" y="650" width="180" height="850"/><rect x="200" y="500" width="230" height="1000"/><rect x="450" y="760" width="170" height="740"/><rect x="640" y="430" width="260" height="1070"/><rect x="920" y="690" width="160" height="810"/></g><g fill="#67e8f9" opacity="0.65"><rect x="40" y="720" width="80" height="18" rx="9"/><rect x="40" y="770" width="110" height="12" rx="6"/><rect x="250" y="580" width="130" height="20" rx="10"/><rect x="250" y="640" width="80" height="12" rx="6"/><rect x="700" y="520" width="150" height="22" rx="11"/><rect x="700" y="590" width="90" height="14" rx="7"/></g><g fill="#f472b6" opacity="0.8"><rect x="250" y="820" width="34" height="220" rx="17"/><rect x="310" y="820" width="34" height="160" rx="17"/><rect x="760" y="740" width="36" height="250" rx="18"/><rect x="830" y="740" width="36" height="180" rx="18"/></g><rect y="1450" width="1080" height="470" fill="url(#road)"/><path d="M540 1450 L240 1920 H840Z" fill="#0e7490" opacity="0.22"/><g stroke="#a5d8ff" stroke-width="5" stroke-linecap="round" opacity="0.55"><path d="M90 120 l-35 90 M250 260 l-35 90 M410 90 l-35 90 M590 330 l-35 90 M760 150 l-35 90 M950 350 l-35 90"/><path d="M160 600 l-35 90 M350 520 l-35 90 M540 650 l-35 90 M720 760 l-35 90 M920 600 l-35 90"/><path d="M70 1050 l-35 90 M280 1120 l-35 90 M490 980 l-35 90 M700 1160 l-35 90 M960 1040 l-35 90"/><path d="M150 1530 l-35 90 M390 1650 l-35 90 M650 1510 l-35 90 M900 1700 l-35 90"/></g><g fill="none" stroke-linecap="round" opacity="0.5"><path d="M300 1580 V1840" stroke="#f472b6" stroke-width="24"/><path d="M790 1580 V1840" stroke="#67e8f9" stroke-width="24"/></g></svg>`
+      },
+      {
+        id: 'gradient-sunset',
+        title: 'Градиентный закат',
+        category: 'Абстракция',
+        tags: ['абстракция', 'градиент', 'закат', 'розовый', 'оранжевый', 'фон'],
+        description: 'Мягкие цветовые переходы от фиолетового до золотого.',
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2e1065"/><stop offset="0.45" stop-color="#be185d"/><stop offset="0.75" stop-color="#f97316"/><stop offset="1" stop-color="#facc15"/></linearGradient><radialGradient id="orb" cx="0.35" cy="0.3" r="0.7"><stop offset="0" stop-color="#fef3c7" stop-opacity="0.95"/><stop offset="0.5" stop-color="#fb7185" stop-opacity="0.55"/><stop offset="1" stop-color="#7c3aed" stop-opacity="0"/></radialGradient></defs><rect width="1080" height="1920" fill="url(#bg)"/><circle cx="760" cy="520" r="390" fill="url(#orb)"/><circle cx="250" cy="1250" r="330" fill="#4c1d95" opacity="0.28"/><path d="M-120 1050 C220 760 480 1280 1200 850 L1200 1920 L-120 1920Z" fill="#9d174d" opacity="0.38"/><path d="M-100 1320 C300 1000 620 1540 1180 1160 L1180 1920 L-100 1920Z" fill="#7c2d12" opacity="0.32"/><path d="M-100 1600 C300 1320 700 1760 1180 1430 L1180 1920 L-100 1920Z" fill="#431407" opacity="0.42"/><g fill="none" stroke="#fff7ed" stroke-width="8" opacity="0.35"><circle cx="540" cy="960" r="300"/><circle cx="540" cy="960" r="390"/><circle cx="540" cy="960" r="480"/></g></svg>`
+      },
+      {
+        id: 'mint-waves',
+        title: 'Мятные волны',
+        category: 'Абстракция',
+        tags: ['абстракция', 'волны', 'мята', 'бирюза', 'море', 'свежий фон'],
+        description: 'Слои бирюзовых волн с лёгким морским настроением.',
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920"><defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#042f2e"/><stop offset="0.5" stop-color="#0f766e"/><stop offset="1" stop-color="#99f6e4"/></linearGradient><linearGradient id="wave1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2dd4bf"/><stop offset="1" stop-color="#0e7490"/></linearGradient></defs><rect width="1080" height="1920" fill="url(#bg)"/><circle cx="840" cy="300" r="150" fill="#ccfbf1" opacity="0.75"/><g fill="#f0fdfa" opacity="0.35"><circle cx="180" cy="420" r="34"/><circle cx="300" cy="250" r="18"/><circle cx="520" cy="480" r="26"/><circle cx="120" cy="760" r="20"/><circle cx="920" cy="650" r="42"/><circle cx="740" cy="180" r="16"/></g><path d="M0 900 C220 700 420 1100 650 900 S980 720 1080 850 L1080 1920 L0 1920Z" fill="#14b8a6" opacity="0.65"/><path d="M0 1120 C260 900 480 1320 740 1100 S1000 980 1080 1060 L1080 1920 L0 1920Z" fill="url(#wave1)" opacity="0.85"/><path d="M0 1390 C300 1150 560 1560 820 1350 S1020 1260 1080 1320 L1080 1920 L0 1920Z" fill="#0f766e"/><path d="M0 1630 C280 1430 620 1790 900 1580 S1040 1530 1080 1560 L1080 1920 L0 1920Z" fill="#042f2e"/><g fill="none" stroke="#ccfbf1" stroke-width="8" opacity="0.45"><path d="M80 980 C260 850 400 1080 580 960"/><path d="M520 1240 C700 1110 840 1320 1010 1200"/></g></svg>`
+      },
+      {
+        id: 'forest-morning',
+        title: 'Лесное утро',
+        category: 'Природа',
+        tags: ['природа', 'лес', 'утро', 'ель', 'зелёный', 'туман'],
+        description: 'Сосны в утреннем свете, туман и спокойные зелёные оттенки.',
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bae6fd"/><stop offset="0.55" stop-color="#ecfccb"/><stop offset="1" stop-color="#f0fdf4"/></linearGradient><radialGradient id="sun"><stop offset="0" stop-color="#fffbeb"/><stop offset="0.5" stop-color="#fef08a" stop-opacity="0.8"/><stop offset="1" stop-color="#fef08a" stop-opacity="0"/></radialGradient><g id="pine"><rect x="-14" y="150" width="28" height="150" fill="#422006"/><path d="M0 0 L-120 190 H120Z" fill="#166534"/><path d="M0 90 L-150 300 H150Z" fill="#15803d"/><path d="M0 200 L-180 430 H180Z" fill="#14532d"/></g></defs><rect width="1080" height="1920" fill="url(#sky)"/><circle cx="780" cy="360" r="280" fill="url(#sun)"/><circle cx="780" cy="360" r="110" fill="#fef9c3"/><g fill="none" stroke="#65a30d" stroke-width="8" stroke-linecap="round" opacity="0.55"><path d="M180 300 q30 -25 60 0 q30 -25 60 0"/><path d="M400 420 q24 -20 48 0 q24 -20 48 0"/></g><path d="M0 1050 Q300 850 600 1030 T1080 950 L1080 1920 L0 1920Z" fill="#86efac" opacity="0.65"/><g opacity="0.45"><use href="#pine" transform="translate(100 650) scale(0.8)"/><use href="#pine" transform="translate(350 600) scale(0.9)"/><use href="#pine" transform="translate(650 670) scale(0.75)"/><use href="#pine" transform="translate(930 590) scale(0.95)"/></g><path d="M0 1250 Q300 1050 620 1240 T1080 1160 L1080 1920 L0 1920Z" fill="#4ade80" opacity="0.75"/><g><use href="#pine" transform="translate(160 900) scale(1.15)"/><use href="#pine" transform="translate(520 850) scale(1.35)"/><use href="#pine" transform="translate(920 920) scale(1.1)"/></g><path d="M0 1530 Q320 1320 660 1530 T1080 1450 L1080 1920 L0 1920Z" fill="#166534"/><path d="M0 1740 Q400 1540 760 1730 T1080 1660 L1080 1920 L0 1920Z" fill="#052e16"/><path d="M0 1390 Q540 1310 1080 1400 L1080 1480 Q540 1390 0 1480Z" fill="#f0fdf4" opacity="0.35"/></svg>`
+      },
+      {
+        id: 'cosmic-horizon',
+        title: 'Космический горизонт',
+        category: 'Космос',
+        tags: ['космос', 'планета', 'звёзды', 'галактика', 'ночь', 'фантастика'],
+        description: 'Кольца планеты, звёздная пыль и тёмный горный горизонт.',
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920"><defs><linearGradient id="space" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#020617"/><stop offset="0.55" stop-color="#1e1b4b"/><stop offset="1" stop-color="#0f172a"/></linearGradient><radialGradient id="planet" cx="0.35" cy="0.3" r="0.75"><stop offset="0" stop-color="#c4b5fd"/><stop offset="0.45" stop-color="#7c3aed"/><stop offset="1" stop-color="#1e1b4b"/></radialGradient><linearGradient id="nebula" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee" stop-opacity="0"/><stop offset="0.5" stop-color="#22d3ee" stop-opacity="0.35"/><stop offset="1" stop-color="#a78bfa" stop-opacity="0"/></linearGradient></defs><rect width="1080" height="1920" fill="url(#space)"/><path d="M-100 500 C250 100 600 900 1180 300 L1180 650 C700 1100 350 400 -100 850Z" fill="url(#nebula)"/><g fill="#f8fafc"><circle cx="90" cy="160" r="4"/><circle cx="230" cy="340" r="3"/><circle cx="390" cy="120" r="5"/><circle cx="570" cy="280" r="3"/><circle cx="760" cy="100" r="4"/><circle cx="970" cy="260" r="5"/><circle cx="120" cy="650" r="3"/><circle cx="350" cy="570" r="4"/><circle cx="910" cy="620" r="3"/><circle cx="680" cy="480" r="4"/><circle cx="1030" cy="90" r="3"/><circle cx="500" cy="760" r="3"/></g><circle cx="540" cy="760" r="280" fill="url(#planet)"/><ellipse cx="540" cy="790" rx="430" ry="105" fill="none" stroke="#c4b5fd" stroke-width="34" opacity="0.65" transform="rotate(-14 540 790)"/><ellipse cx="540" cy="790" rx="430" ry="105" fill="none" stroke="#e0e7ff" stroke-width="8" opacity="0.65" transform="rotate(-14 540 790)"/><path d="M0 1370 L240 1120 L430 1330 L690 1040 L1080 1390 L1080 1920 L0 1920Z" fill="#111827"/><path d="M0 1570 L320 1320 L560 1560 L820 1280 L1080 1510 L1080 1920 L0 1920Z" fill="#020617"/><path d="M0 1770 Q300 1640 600 1770 T1080 1700 L1080 1920 L0 1920Z" fill="#000"/></svg>`
+      }
+    ];
+
+    wallpapers.forEach((wallpaper) => {
+      wallpaper.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(wallpaper.svg)}`;
+    });
+
+    const state = { query: '', category: 'Все' };
+    const categories = ['Все', ...new Set(wallpapers.map((wallpaper) => wallpaper.category))];
+    const grid = document.querySelector('#wallpaper-grid');
+    const categoriesContainer = document.querySelector('#categories');
+    const resultsCount = document.querySelector('#results-count');
+    const emptyState = document.querySelector('#empty-state');
+    const searchInput = document.querySelector('#search');
+    const clearSearchButton = document.querySelector('#clear-search');
+    const wallpaperDialog = document.querySelector('#wallpaper-dialog');
+    const installDialog = document.querySelector('#install-dialog');
+    const dialogImage = document.querySelector('#dialog-image');
+    const dialogTitle = document.querySelector('#dialog-title');
+    const dialogCategory = document.querySelector('#dialog-category');
+    const dialogDescription = document.querySelector('#dialog-description');
+    const downloadButton = document.querySelector('#download-button');
+    const setButton = document.querySelector('#set-button');
+    const toast = document.querySelector('#toast');
+
+    let currentWallpaper = null;
+    let toastTimer = null;
+
+    function normalize(value) {
+      return value.toLocaleLowerCase('ru').replaceAll('ё', 'е').trim();
+    }
+
+    function pluralize(count) {
+      const mod100 = count % 100;
+      const mod10 = count % 10;
+      if (mod100 >= 11 && mod100 <= 19) return 'обоев';
+      if (mod10 === 1) return 'обой';
+      if (mod10 >= 2 && mod10 <= 4) return 'обоя';
+      return 'обоев';
+    }
+
+    function renderCategories() {
+      const fragment = document.createDocumentFragment();
+      for (const category of categories) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'chip';
+        button.dataset.category = category;
+        button.textContent = category;
+        button.setAttribute('aria-pressed', String(state.category === category));
+        fragment.append(button);
+      }
+      categoriesContainer.replaceChildren(fragment);
+    }
+
+    function getFilteredWallpapers() {
+      const terms = normalize(state.query).split(/\s+/).filter(Boolean);
+      return wallpapers.filter((wallpaper) => {
+        if (state.category !== 'Все' && wallpaper.category !== state.category) return false;
+        const haystack = normalize([wallpaper.title, wallpaper.category, wallpaper.description, ...wallpaper.tags].join(' '));
+        return terms.every((term) => haystack.includes(term));
+      });
+    }
+
+    function createWallpaperCard(wallpaper) {
+      const card = document.createElement('article');
+      card.className = 'wallpaper-card';
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'card-button';
+      button.setAttribute('aria-label', `Открыть обои «${wallpaper.title}»`);
+      const imageWrap = document.createElement('span');
+      imageWrap.className = 'card-image';
+      const image = document.createElement('img');
+      image.src = wallpaper.src;
+      image.alt = wallpaper.title;
+      image.loading = 'lazy';
+      image.width = 1080;
+      image.height = 1920;
+      imageWrap.append(image);
+      const info = document.createElement('span');
+      info.className = 'card-info';
+      const title = document.createElement('strong');
+      title.textContent = wallpaper.title;
+      const category = document.createElement('small');
+      category.textContent = wallpaper.category;
+      info.append(title, category);
+      button.append(imageWrap, info);
+      button.addEventListener('click', () => openWallpaper(wallpaper));
+      card.append(button);
+      return card;
+    }
+
+    function renderWallpapers() {
+      const filtered = getFilteredWallpapers();
+      const fragment = document.createDocumentFragment();
+      filtered.forEach((wallpaper) => fragment.append(createWallpaperCard(wallpaper)));
+      grid.replaceChildren(fragment);
+      resultsCount.textContent = `${filtered.length} ${pluralize(filtered.length)}`;
+      emptyState.hidden = filtered.length !== 0;
+      grid.hidden = filtered.length === 0;
+    }
+
+    function openWallpaper(wallpaper) {
+      currentWallpaper = wallpaper;
+      dialogImage.src = wallpaper.src;
+      dialogImage.alt = `Обои «${wallpaper.title}»`;
+      dialogTitle.textContent = wallpaper.title;
+      dialogCategory.textContent = wallpaper.category;
+      dialogDescription.textContent = wallpaper.description;
+      wallpaperDialog.showModal();
+      document.body.classList.add('dialog-open');
+    }
+
+    function showToast(message) {
+      window.clearTimeout(toastTimer);
+      toast.textContent = message;
+      toast.hidden = false;
+      toastTimer = window.setTimeout(() => { toast.hidden = true; }, 3600);
+    }
+
+    function loadImage(url) {
+      return new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error('Не удалось загрузить SVG'));
+        image.src = url;
+      });
+    }
+
+    async function createWallpaperPng(wallpaper) {
+      const image = await loadImage(wallpaper.src);
+      const canvas = document.createElement('canvas');
+      canvas.width = 1080;
+      canvas.height = 1920;
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Canvas недоступен');
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      return await new Promise((resolve, reject) => {
+        canvas.toBlob((blob) => {
+          if (blob) resolve(blob);
+          else reject(new Error('Не удалось создать PNG'));
+        }, 'image/png');
+      });
+    }
+
+    function saveBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      link.hidden = true;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    function setButtonLoading(button, loading, text) {
+      const label = button.querySelector('.button-label');
+      if (loading) {
+        label.dataset.defaultText = label.textContent;
+        label.textContent = text;
+      } else if (label.dataset.defaultText) {
+        label.textContent = label.dataset.defaultText;
+      }
+      button.disabled = loading;
+    }
+
+    async function downloadCurrentWallpaper(openInstructions = false) {
+      if (!currentWallpaper || downloadButton.disabled) return;
+      setButtonLoading(downloadButton, true, 'Готовим PNG…');
+      setButton.disabled = true;
+      try {
+        const blob = await createWallpaperPng(currentWallpaper);
+        saveBlob(blob, `${currentWallpaper.id}-1080x1920.png`);
+        showToast('PNG сохранён в папку «Загрузки»');
+        if (openInstructions) {
+          wallpaperDialog.close();
+          installDialog.showModal();
+          document.body.classList.add('dialog-open');
+        }
+      } catch (error) {
+        console.error(error);
+        showToast('Не удалось подготовить PNG. Попробуйте ещё раз.');
+      } finally {
+        setButtonLoading(downloadButton, false);
+        setButton.disabled = false;
+      }
+    }
+
+    categoriesContainer.addEventListener('click', (event) => {
+      const button = event.target.closest('button[data-category]');
+      if (!button) return;
+      state.category = button.dataset.category;
+      renderCategories();
+      renderWallpapers();
+    });
+
+    searchInput.addEventListener('input', () => {
+      state.query = searchInput.value;
+      clearSearchButton.hidden = state.query.length === 0;
+      renderWallpapers();
+    });
+
+    clearSearchButton.addEventListener('click', () => {
+      searchInput.value = '';
+      state.query = '';
+      clearSearchButton.hidden = true;
+      renderWallpapers();
+      searchInput.focus();
+    });
+
+    document.querySelector('#reset-filters').addEventListener('click', () => {
+      state.query = '';
+      state.category = 'Все';
+      searchInput.value = '';
+      clearSearchButton.hidden = true;
+      renderCategories();
+      renderWallpapers();
+    });
+
+    downloadButton.addEventListener('click', () => downloadCurrentWallpaper(false));
+    setButton.addEventListener('click', () => downloadCurrentWallpaper(true));
+
+    document.querySelectorAll('[data-close]').forEach((button) => {
+      button.addEventListener('click', () => document.querySelector(`#${button.dataset.close}`).close());
+    });
+
+    document.querySelectorAll('dialog').forEach((dialog) => {
+      dialog.addEventListener('click', (event) => {
+        if (event.target !== dialog) return;
+        const rect = dialog.getBoundingClientRect();
+        const inside = event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom;
+        if (!inside) dialog.close();
+      });
+      dialog.addEventListener('close', () => {
+        if (!document.querySelector('dialog[open]')) document.body.classList.remove('dialog-open');
+      });
+    });
+
+    renderCategories();
+    renderWallpapers();
+  </script>
 </body>
 </html>
